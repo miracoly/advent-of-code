@@ -1,0 +1,68 @@
+version: "3"
+
+# DAY=1 selects day01. FAST=1 switches from the Debug build (sanitizers, -O0)
+# to an optimised Release build in its own directory.
+#
+# These vars live on the tasks, not at the top level: Task evaluates top-level
+# vars before it sees DAY=1 on the command line. The anchor shares them.
+
+tasks:
+  run:
+    desc: Build a day and run it on its input.txt (DAY=1 [FAST=1])
+    requires: { vars: [DAY] }
+    vars: &vars
+      DAY_DIR: '{{if .DAY}}{{printf "day%02d" (atoi .DAY)}}{{end}}'
+      BUILD_TYPE: '{{if .FAST}}Release{{else}}Debug{{end}}'
+      BUILD_DIR: "build/{{if .FAST}}release{{else}}debug{{end}}"
+      LS_FILES: git ls-files --cached --others --exclude-standard
+    deps: [configure]
+    cmds:
+      - cmake --build {{.BUILD_DIR}} --target {{.DAY_DIR}}
+      - ./{{.BUILD_DIR}}/{{.DAY_DIR}} < {{.DAY_DIR}}/input.txt
+
+  # gdb cannot coexist with LeakSanitizer's exit-time scan - both want ptrace.
+  debug:
+    desc: Open a day in gdb with input.txt on stdin (DAY=1)
+    requires: { vars: [DAY] }
+    vars: *vars
+    deps: [configure]
+    interactive: true
+    cmds:
+      - cmake --build {{.BUILD_DIR}} --target {{.DAY_DIR}}
+      - >-
+        ASAN_OPTIONS=detect_leaks=0
+        gdb -ex 'set args < {{.DAY_DIR}}/input.txt' ./{{.BUILD_DIR}}/{{.DAY_DIR}}
+
+  test:
+    desc: Run the tests of one day, or all tests without DAY ([DAY=1] [FAST=1])
+    vars: *vars
+    deps: [configure]
+    cmds:
+      - cmake --build {{.BUILD_DIR}} {{if .DAY}}--target {{.DAY_DIR}}_tests{{end}}
+      - ctest --test-dir {{.BUILD_DIR}} --output-on-failure {{if .DAY}}-L '^{{.DAY_DIR}}$'{{end}}
+
+  lint:
+    desc: Run clang-tidy over all sources
+    vars: *vars
+    deps: [configure]
+    cmds:
+      - clang-tidy --quiet -p {{.BUILD_DIR}} $({{.LS_FILES}} '*.cpp')
+
+  fmt:
+    desc: Format all sources with clang-format
+    vars: *vars
+    cmds:
+      - clang-format -i $({{.LS_FILES}} '*.cpp' '*.h')
+
+  configure:
+    vars: *vars
+    cmds:
+      - cmake -S . -B {{.BUILD_DIR}} -G Ninja -DCMAKE_BUILD_TYPE={{.BUILD_TYPE}}
+    # Ninja re-runs CMake by itself when a CMakeLists.txt changes.
+    status:
+      - test -f {{.BUILD_DIR}}/build.ninja
+
+  clean:
+    desc: Remove all build directories
+    cmds:
+      - rm -rf build

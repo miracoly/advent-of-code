@@ -1,0 +1,3 @@
+CompileFlags:
+  # clangd only looks in build/ by itself; the Debug tree sits one level deeper.
+  CompilationDatabase: build/debug

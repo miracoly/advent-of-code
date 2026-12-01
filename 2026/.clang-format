@@ -1,0 +1,11 @@
+# Google C++ Style Guide, unmodified.
+# https://google.github.io/styleguide/cppguide.html
+#
+# Deliberately nothing but the base style. Every key added below BasedOnStyle
+# would be a deviation from the guide, which is exactly what this file is here
+# not to have. To see what it resolves to:
+#
+#     clang-format --style=Google --dump-config
+#
+Language: Cpp
+BasedOnStyle: Google

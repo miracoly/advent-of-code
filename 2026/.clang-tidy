@@ -1,0 +1,130 @@
+# Lint configuration. Read by clangd in the editor and by `task lint` on the
+# command line - one source of truth for both. The build does not run it.
+#
+# Style follows the Google C++ Style Guide as written:
+# https://google.github.io/styleguide/cppguide.html
+# No google-* check is suppressed, and the naming options below are the
+# guide's own rules, not house rules. The other families are enabled for
+# correctness and modernisation, which the style guide does not speak to.
+#
+# cppcoreguidelines-pro-bounds-constant-array-index is off: puzzle code indexes
+# by computed values all the time, and Debug builds check every operator[] at
+# run time via _GLIBCXX_ASSERTIONS.
+# (Comments cannot go inside the folded `Checks` scalar below - they would
+# become part of the check list.)
+
+Checks: >
+  -*,
+  clang-diagnostic-*,
+  bugprone-*,
+  cppcoreguidelines-*,
+  google-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  readability-*,
+  -google-objc-*,
+  -google-readability-braces-around-statements,
+  -readability-braces-around-statements,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+
+# Headers are `.h`, as the guide prescribes. Third-party headers (libstdc++,
+# gtest) arrive via -isystem, and clang-tidy never reports system headers,
+# whatever this filter says - so the extension alone is enough.
+HeaderFilterRegex: '.*\.h$'
+
+# Advisory for now. Set to '*' - or to a specific check - once the existing
+# code has been brought into line, and lint becomes a wall instead of a hint.
+WarningsAsErrors: ""
+
+FormatStyle: file
+
+CheckOptions:
+  # --- Type names: CamelCase ------------------------------------------------
+  # "Type names start with a capital letter and have a capital letter for each
+  # new word, with no underscores" - classes, structs, type aliases, enums,
+  # concepts and type template parameters alike.
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.ConceptCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.TemplateTemplateParameterCase: CamelCase
+
+  # --- Function names: CamelCase --------------------------------------------
+  # The guide permits accessors and mutators to be named like variables
+  # (`int count() const`, `void set_count(int)`). clang-tidy cannot tell an
+  # accessor from any other method, so lower_case method names are exempted
+  # wholesale: a method must be CamelCase or lower_case, the two forms the
+  # guide allows. Whether a lower_case method really is an accessor is left to
+  # review. Free functions get no such exemption.
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.MethodIgnoredRegexp: "^[a-z][a-z0-9_]*$"
+
+  # --- Variables: lower_case ------------------------------------------------
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.ParameterPackCase: lower_case
+  readability-identifier-naming.LocalVariableCase: lower_case
+  readability-identifier-naming.StaticVariableCase: lower_case
+  readability-identifier-naming.GlobalVariableCase: lower_case
+
+  # --- Data members ---------------------------------------------------------
+  # "Data members of classes, both static and non-static, are named like
+  # ordinary nonmember variables, but with a trailing underscore." Struct
+  # members take no underscore. clang-tidy sees access, not the class/struct
+  # keyword, so the suffix hangs off private and protected members and public
+  # ones go bare - which lands on the guide's rule for every type that follows
+  # the guide's own advice about when to use a struct.
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: _
+  readability-identifier-naming.ProtectedMemberCase: lower_case
+  readability-identifier-naming.ProtectedMemberSuffix: _
+  readability-identifier-naming.PublicMemberCase: lower_case
+  readability-identifier-naming.ClassMemberCase: lower_case
+  readability-identifier-naming.ClassMemberSuffix: _
+
+  # --- Constants: kCamelCase ------------------------------------------------
+  # The leading k is mandatory for constants with STATIC storage duration and
+  # optional for any other. So globals, file statics and static class members
+  # are constrained here, and a `const` or `constexpr` local deliberately is
+  # not - it stays an ordinary lower_case variable.
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.GlobalConstantPrefix: k
+  readability-identifier-naming.StaticConstantCase: CamelCase
+  readability-identifier-naming.StaticConstantPrefix: k
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: k
+
+  # --- Enumerators: kCamelCase ----------------------------------------------
+  # "Enumerators should be named either like constants or like macros"; the
+  # guide states kEnumName is preferred and ENUM_NAME merely tolerated, so the
+  # preferred form is what is enforced.
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: k
+  readability-identifier-naming.ScopedEnumConstantCase: CamelCase
+  readability-identifier-naming.ScopedEnumConstantPrefix: k
+
+  # --- Namespaces and macros ------------------------------------------------
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.InlineNamespaceCase: lower_case
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  # Header guards end in an underscore (<PATH>_<FILE>_H_), which UPPER_CASE
+  # alone rejects.
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: "^[A-Z0-9_]+_H_$"
+
+  # --- Access control -------------------------------------------------------
+  # "Make classes' data members private, unless they are static constants."
+  # The exemption below is what makes that the guide's rule rather than a
+  # stricter one: an aggregate whose members are all public is a struct, and
+  # the guide allows those.
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+  cppcoreguidelines-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
