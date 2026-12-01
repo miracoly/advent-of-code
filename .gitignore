@@ -1,2 +1,7 @@
 .idea
 !.idea/runConfigurations
+_resources
+.direnv/
+**/build/
+**/.cache/
+**/input.txt
