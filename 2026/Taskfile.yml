@@ -1,17 +1,19 @@
 version: "3"
 
-# DAY=1 selects day01. FAST=1 switches from the Debug build (sanitizers, -O0)
-# to an optimised Release build in its own directory.
-#
-# These vars live on the tasks, not at the top level: Task evaluates top-level
-# vars before it sees DAY=1 on the command line. The anchor shares them.
+# DAY selects the day: 1 means day01. Edit the default below, or override it
+# per call with `task run DAY=2`. FAST=1 switches from the Debug build
+# (sanitizers, -O0) to an optimised Release build in its own directory.
+vars:
+  DAY: "1"
+
+# The derived vars live on the tasks, not up here: Task evaluates top-level
+# vars before it sees DAY=2 on the command line. The anchor shares them.
 
 tasks:
   run:
-    desc: Build a day and run it on its input.txt (DAY=1 [FAST=1])
-    requires: { vars: [DAY] }
+    desc: Build the day and run it on its input.txt ([DAY=1] [FAST=1])
     vars: &vars
-      DAY_DIR: '{{if .DAY}}{{printf "day%02d" (atoi .DAY)}}{{end}}'
+      DAY_DIR: '{{printf "day%02d" (atoi .DAY)}}'
       BUILD_TYPE: '{{if .FAST}}Release{{else}}Debug{{end}}'
       BUILD_DIR: "build/{{if .FAST}}release{{else}}debug{{end}}"
       LS_FILES: git ls-files --cached --others --exclude-standard
@@ -22,8 +24,7 @@ tasks:
 
   # gdb cannot coexist with LeakSanitizer's exit-time scan - both want ptrace.
   debug:
-    desc: Open a day in gdb with input.txt on stdin (DAY=1)
-    requires: { vars: [DAY] }
+    desc: Open the day in gdb with input.txt on stdin ([DAY=1])
     vars: *vars
     deps: [configure]
     interactive: true
@@ -34,18 +35,27 @@ tasks:
         gdb -ex 'set args < {{.DAY_DIR}}/input.txt' ./{{.BUILD_DIR}}/{{.DAY_DIR}}
 
   test:
-    desc: Run the tests of one day, or all tests without DAY ([DAY=1] [FILTER=regex] [FAST=1])
+    desc: Run the tests of the day ([DAY=1] [FILTER=regex] [FAST=1])
     summary: |
       FILTER is a regex on test names (Suite.Test), e.g.
-        task test DAY=1 FILTER=Part1
-        task test:common FILTER='^(ReadLines|Split|ParseInts)Test\.'
+        task test FILTER=Part1
+        task test:common FILTER='^(SplitLines|Split|ParseInts)Test\.'
     vars: *vars
     deps: [configure]
     cmds:
-      - cmake --build {{.BUILD_DIR}} {{if .DAY}}--target {{.DAY_DIR}}_tests{{end}}
+      - cmake --build {{.BUILD_DIR}} --target {{.DAY_DIR}}_tests
+      - >-
+        ctest --test-dir {{.BUILD_DIR}} --output-on-failure -L '^{{.DAY_DIR}}$'
+        {{if .FILTER}}-R '{{.FILTER}}'{{end}}
+
+  test:all:
+    desc: Build everything and run all tests ([FILTER=regex] [FAST=1])
+    vars: *vars
+    deps: [configure]
+    cmds:
+      - cmake --build {{.BUILD_DIR}}
       - >-
         ctest --test-dir {{.BUILD_DIR}} --output-on-failure
-        {{if .DAY}}-L '^{{.DAY_DIR}}$'{{end}}
         {{if .FILTER}}-R '{{.FILTER}}'{{end}}
 
   # Builds nothing but common_tests, so a half-written day cannot block it.
