@@ -1,0 +1,15 @@
+#ifndef DAYXX_SOLUTION_H_
+#define DAYXX_SOLUTION_H_
+
+#include <cstdint>
+#include <string_view>
+
+namespace aoc::dayXX {
+
+// Both parts take the whole puzzle input, exactly as it came in on stdin.
+std::int64_t Part1(std::string_view input);
+std::int64_t Part2(std::string_view input);
+
+}  // namespace aoc::dayXX
+
+#endif  // DAYXX_SOLUTION_H_

@@ -90,6 +90,24 @@ tasks:
     status:
       - test -f {{.BUILD_DIR}}/build.ninja
 
+  # The templates spell the day as XX (dayXX, DAYXX, DayXX). The .in suffix
+  # keeps them out of the build, clang-tidy and clangd.
+  new:
+    desc: Create a day from template/, register it and make it the default (DAY=2)
+    vars: *vars
+    preconditions:
+      - sh: test ! -e {{.DAY_DIR}}
+        msg: "{{.DAY_DIR}} already exists"
+    cmds:
+      - mkdir {{.DAY_DIR}}
+      - |
+        for f in template/*.in; do
+          sed 's/XX/{{printf "%02d" (atoi .DAY)}}/g' "$f" > "{{.DAY_DIR}}/$(basename "$f" .in)"
+        done
+      - echo 'add_day({{.DAY_DIR}})' >> CMakeLists.txt
+      - |
+        sed -i 's/^  DAY: ".*"$/  DAY: "{{atoi .DAY}}"/' Taskfile.yml
+
   clean:
     desc: Remove all build directories
     cmds:

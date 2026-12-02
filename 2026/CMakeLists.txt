@@ -62,11 +62,10 @@ target_link_libraries(
 )
 gtest_discover_tests(common_tests PROPERTIES LABELS common)
 
-# One line per day. Each dayNN/ holds main.cpp, solution.{h,cpp} and test.cpp,
-# and yields the executable dayNN and the test binary dayNN_tests.
-set(DAYS day01)
-
-foreach(day IN LISTS DAYS)
+# Each dayNN/ holds main.cpp, solution.{h,cpp} and test.cpp, and yields the
+# executable dayNN and the test binary dayNN_tests. `task new DAY=N` creates
+# the folder from template/ and appends its add_day() line at the end.
+function(add_day day)
   add_library(${day}_solution STATIC ${day}/solution.cpp)
   target_link_libraries(
     ${day}_solution
@@ -82,4 +81,6 @@ foreach(day IN LISTS DAYS)
     ${day}_tests PRIVATE ${day}_solution GTest::gtest_main project_options
   )
   gtest_discover_tests(${day}_tests PROPERTIES LABELS ${day})
-endforeach()
+endfunction()
+
+add_day(day01)
