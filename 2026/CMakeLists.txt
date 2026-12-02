@@ -84,3 +84,4 @@ function(add_day day)
 endfunction()
 
 add_day(day01)
+add_day(day02)
