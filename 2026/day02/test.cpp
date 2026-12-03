@@ -31,8 +31,27 @@ TEST(Day02Test, Part1IgnoresTrailingNewline) {
   EXPECT_EQ(Part1("obbvb\n"), 16);
 }
 
-// Replace 0 with the example answer once part 2 is unlocked.
-TEST(Day02Test, Part2SolvesExample) { EXPECT_EQ(Part2(kExample), 0); }
+// rybryb is rearranged into rrbbyy, as walked through in the puzzle.
+TEST(Day02Test, Part2SolvesWalkthroughExample) {
+  EXPECT_EQ(Part2("rybryb"), 32);
+}
+
+// vrvbvg is rearranged into rvvvbg.
+TEST(Day02Test, Part2PrefersPreviousColorWhenCurrentIsUsedUp) {
+  EXPECT_EQ(Part2("vrvbvg"), 33);
+}
+
+TEST(Day02Test, Part2SolvesExampleWithoutRed) {
+  EXPECT_EQ(Part2("groovyyoyo"), 55);
+}
+
+TEST(Day02Test, Part2SolvesExampleWithEveryColorThreeTimes) {
+  EXPECT_EQ(Part2("roygbvroygbvroygbv"), 103);
+}
+
+TEST(Day02Test, Part2IgnoresTrailingNewline) {
+  EXPECT_EQ(Part2("rybryb\n"), 32);
+}
 
 }  // namespace
 }  // namespace aoc::day02
