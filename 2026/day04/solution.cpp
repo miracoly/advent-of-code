@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -61,6 +62,10 @@ std::int64_t Part1(std::string_view input) {
   return count_instructions;
 }
 
-std::int64_t Part2(std::string_view /*input*/) { return 0; }
+std::int64_t Part2(std::string_view input) {
+  std::string barcode(input);
+  std::erase(barcode, '\n');
+  return MinInstructions(barcode);
+}
 
 }  // namespace aoc::day04
