@@ -8,8 +8,10 @@
 #include <functional>
 #include <memory>
 #include <ranges>
+#include <span>
 #include <stdexcept>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -54,10 +56,7 @@ std::int64_t Part1(std::string_view input) {
   auto occurrences{Occurrences(bucket)};
   std::ranges::partial_sort(occurrences, occurrences.begin() + 3,
                             std::ranges::greater{});
-  std::int64_t result =
-      occurrences[0].second * occurrences[1].second * occurrences[2].second;
-
-  return result;
+  return occurrences[0].second * occurrences[1].second * occurrences[2].second;
 }
 
 std::int64_t Part2(std::string_view input) {
@@ -65,10 +64,7 @@ std::int64_t Part2(std::string_view input) {
   auto occurrences{Occurrences(bucket)};
   std::ranges::partial_sort(occurrences, occurrences.begin() + 3,
                             std::ranges::less{});
-  std::int64_t result =
-      occurrences[0].second * occurrences[1].second * occurrences[2].second;
-
-  return result;
+  return occurrences[0].second * occurrences[1].second * occurrences[2].second;
 }
 
 }  // namespace aoc::day01
