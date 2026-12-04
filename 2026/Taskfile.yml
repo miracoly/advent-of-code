@@ -4,7 +4,7 @@ version: "3"
 # per call with `task run DAY=2`. FAST=1 switches from the Debug build
 # (sanitizers, -O0) to an optimised Release build in its own directory.
 vars:
-  DAY: "3"
+  DAY: "4"
 
 # The derived vars live on the tasks, not up here: Task evaluates top-level
 # vars before it sees DAY=2 on the command line. The anchor shares them.
