@@ -30,8 +30,8 @@ struct DivideBtn {
 };
 
 struct ReplaceBtn {
-  std::string from;
-  std::string to;
+  char from;
+  char to;
   bool operator==(const ReplaceBtn&) const = default;
 };
 
@@ -47,7 +47,10 @@ using Button = std::variant<AppendBtn, MultiplyBtn, DivideBtn, ReplaceBtn,
                             OctalBtn, BackspaceBtn>;
 
 Button ParseButton(std::string_view raw_button);
+
 std::vector<Button> ParseButtons(std::string_view input);
+
+std::int64_t PressButton(std::int64_t current_value, const Button& button);
 
 }  // namespace internal
 

@@ -53,11 +53,11 @@ TEST(ParseButtonTest, ParsesDivide) {
 
 TEST(ParseButtonTest, ParsesReplace) {
   EXPECT_EQ(ParseButton("[1->9]"),
-            (Button{ReplaceBtn{.from = "1", .to = "9"}}));
+            (Button{ReplaceBtn{.from = '1', .to = '9'}}));
   EXPECT_EQ(ParseButton("[0->8]"),
-            (Button{ReplaceBtn{.from = "0", .to = "8"}}));
-  EXPECT_EQ(ParseButton("[12->345]"),
-            (Button{ReplaceBtn{.from = "12", .to = "345"}}));
+            (Button{ReplaceBtn{.from = '0', .to = '8'}}));
+  EXPECT_EQ(ParseButton("[1->5]"),
+            (Button{ReplaceBtn{.from = '1', .to = '5'}}));
 }
 
 // Both start with a digit, so the first character alone cannot tell them
@@ -65,7 +65,7 @@ TEST(ParseButtonTest, ParsesReplace) {
 TEST(ParseButtonTest, TellsAppendFromReplace) {
   EXPECT_EQ(ParseButton("[1]"), Button{AppendBtn{1}});
   EXPECT_EQ(ParseButton("[1->2]"),
-            (Button{ReplaceBtn{.from = "1", .to = "2"}}));
+            (Button{ReplaceBtn{.from = '1', .to = '2'}}));
 }
 
 TEST(ParseButtonTest, ParsesOctalAndBackspace) {
@@ -84,7 +84,7 @@ TEST(ParseButtonTest, RejectsUnknownButton) {
 TEST(ParseButtonsTest, ParsesEveryKindOfButton) {
   const std::vector<Button> expected{
       AppendBtn{9}, MultiplyBtn{9},
-      DivideBtn{2}, ReplaceBtn{.from = "1", .to = "9"},
+      DivideBtn{2}, ReplaceBtn{.from = '1', .to = '9'},
       OctalBtn{},   BackspaceBtn{}};
   EXPECT_EQ(ParseButtons("[9] [*9] [/2] [1->9] [oct] [bksp]\n"), expected);
 }
@@ -98,9 +98,9 @@ TEST(ParseButtonsTest, ParsesMultiDigitNumbers) {
 // A and B of [A->B] stay text: they are replaced digit by digit, and a number
 // would lose leading zeros.
 TEST(ParseButtonsTest, KeepsReplaceDigitsAsText) {
-  const std::vector<Button> expected{ReplaceBtn{.from = "0", .to = "8"},
-                                     ReplaceBtn{.from = "12", .to = "345"}};
-  EXPECT_EQ(ParseButtons("[0->8] [12->345]\n"), expected);
+  const std::vector<Button> expected{ReplaceBtn{.from = '0', .to = '8'},
+                                     ReplaceBtn{.from = '1', .to = '3'}};
+  EXPECT_EQ(ParseButtons("[0->8] [1->3]\n"), expected);
 }
 
 TEST(ParseButtonsTest, KeepsOrderOfRepeatedButtons) {
@@ -117,6 +117,57 @@ TEST(ParseButtonsTest, AcceptsMissingTrailingNewline) {
 TEST(ParseButtonsTest, ReturnsNothingForEmptyInput) {
   EXPECT_TRUE(ParseButtons("").empty());
   EXPECT_TRUE(ParseButtons("\n").empty());
+}
+
+// Run only these with: task test FILTER='^PressButtonTest'
+// The values come from the button descriptions in the puzzle.
+
+TEST(PressButtonTest, AppendsDigits) {
+  EXPECT_EQ(PressButton(3, AppendBtn{3}), 33);
+  EXPECT_EQ(PressButton(12, AppendBtn{345}), 12345);
+}
+
+TEST(PressButtonTest, AppendReplacesZero) {
+  EXPECT_EQ(PressButton(0, AppendBtn{3}), 3);
+}
+
+TEST(PressButtonTest, Multiplies) {
+  EXPECT_EQ(PressButton(123, MultiplyBtn{11}), 1353);
+  EXPECT_EQ(PressButton(0, MultiplyBtn{11}), 0);
+}
+
+TEST(PressButtonTest, DividesRoundingDown) {
+  EXPECT_EQ(PressButton(118, DivideBtn{7}), 16);
+  EXPECT_EQ(PressButton(16, DivideBtn{7}), 2);
+}
+
+TEST(PressButtonTest, ReplacesEveryOccurrence) {
+  EXPECT_EQ(PressButton(101, (ReplaceBtn{.from = '1', .to = '8'})), 808);
+}
+
+TEST(PressButtonTest, ReplacesZeroOnScreen) {
+  EXPECT_EQ(PressButton(0, (ReplaceBtn{.from = '0', .to = '8'})), 8);
+}
+
+TEST(PressButtonTest, ReplaceWithoutOccurrenceKeepsValue) {
+  EXPECT_EQ(PressButton(123, (ReplaceBtn{.from = '9', .to = '1'})), 123);
+}
+
+TEST(PressButtonTest, ConvertsToOctalDigits) {
+  EXPECT_EQ(PressButton(123, OctalBtn{}), 173);
+  EXPECT_EQ(PressButton(173, OctalBtn{}), 255);
+  EXPECT_EQ(PressButton(9, OctalBtn{}), 11);
+  EXPECT_EQ(PressButton(0, OctalBtn{}), 0);
+}
+
+TEST(PressButtonTest, BackspaceRemovesLastDigit) {
+  EXPECT_EQ(PressButton(26, BackspaceBtn{}), 2);
+}
+
+// One digit left becomes 0, and 0 stays 0.
+TEST(PressButtonTest, BackspaceEndsAtZero) {
+  EXPECT_EQ(PressButton(2, BackspaceBtn{}), 0);
+  EXPECT_EQ(PressButton(0, BackspaceBtn{}), 0);
 }
 
 }  // namespace
