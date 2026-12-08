@@ -6,6 +6,7 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <variant>
 #include <vector>
 
@@ -82,8 +83,22 @@ std::int64_t PressButton(std::int64_t current_value, const Button& button) {
 }  // namespace internal
 
 std::int64_t Part1(std::string_view input) {
-  (void)input;
-  return 0;
+  const auto& buttons = internal::ParseButtons(input);
+
+  std::unordered_set<std::int64_t> seen{0};
+  std::unordered_set<std::int64_t> current{0};
+  for (int i{0}; i < 3; ++i) {
+    std::unordered_set<std::int64_t> new_seen;
+    for (const auto n : current) {
+      for (const auto button : buttons) {
+        new_seen.insert(internal::PressButton(n, button));
+      }
+    }
+    seen.insert_range(new_seen);
+    current = new_seen;
+  }
+
+  return std::ranges::fold_left(seen, std::int64_t{0}, std::plus{});
 }
 
 std::int64_t Part2(std::string_view /*input*/) { return 0; }
