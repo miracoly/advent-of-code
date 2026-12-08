@@ -1,10 +1,14 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstddef>
 #include <string_view>
+#include <vector>
 
 #include "day06/solution.h"
 
 namespace aoc::day06 {
+
 namespace {
 
 // 4--9--2
@@ -20,6 +24,146 @@ constexpr std::string_view kExample =
     "9-2,4\n"
     "3-1\n"
     "8-3\n";
+
+}  // namespace
+
+namespace internal {
+namespace {
+
+// Run only these with: task test FILTER='^ParseInstructionTest'
+// Every line is taken from the real input. A raw instruction is one line
+// without its '\n', as SplitLines leaves it.
+
+TEST(ParseInstructionTest, ParsesSingleEdge) {
+  const auto instruction = ParseInstruction("1094-1252");
+  EXPECT_EQ(instruction.value, 1094);
+  EXPECT_EQ(instruction.vertices, std::vector<int>{1252});
+}
+
+// "-93" would also parse, as minus 93, so the dash has to be skipped.
+TEST(ParseInstructionTest, DoesNotReadDashAsMinusSign) {
+  const auto instruction = ParseInstruction("861-93,765,996,1430");
+  EXPECT_EQ(instruction.vertices.front(), 93);
+}
+
+TEST(ParseInstructionTest, ParsesSeveralEdgesInOrder) {
+  const auto instruction = ParseInstruction("1398-350,107,1481");
+  EXPECT_EQ(instruction.value, 1398);
+  EXPECT_EQ(instruction.vertices, (std::vector<int>{350, 107, 1481}));
+}
+
+// Four edges is the most any line in the real input has.
+TEST(ParseInstructionTest, ParsesFourEdges) {
+  const auto instruction = ParseInstruction("861-93,765,996,1430");
+  EXPECT_EQ(instruction.value, 861);
+  EXPECT_EQ(instruction.vertices, (std::vector<int>{93, 765, 996, 1430}));
+}
+
+// The smallest and largest IDs in the real input, on either side of the dash.
+TEST(ParseInstructionTest, ParsesSmallestAndLargestIds) {
+  const auto smallest = ParseInstruction("1-241,510");
+  EXPECT_EQ(smallest.value, 1);
+  EXPECT_EQ(smallest.vertices, (std::vector<int>{241, 510}));
+
+  const auto largest = ParseInstruction("2026-1132,1329");
+  EXPECT_EQ(largest.value, 2026);
+  EXPECT_EQ(largest.vertices, (std::vector<int>{1132, 1329}));
+
+  const auto as_vertex = ParseInstruction("545-2026,319");
+  EXPECT_EQ(as_vertex.value, 545);
+  EXPECT_EQ(as_vertex.vertices, (std::vector<int>{2026, 319}));
+}
+
+// One-digit IDs: the dash sits right after the first character.
+TEST(ParseInstructionTest, ParsesSingleDigitIds) {
+  const auto instruction = ParseInstruction("2-661,527");
+  EXPECT_EQ(instruction.value, 2);
+  EXPECT_EQ(instruction.vertices, (std::vector<int>{661, 527}));
+
+  const auto as_vertex = ParseInstruction("839-1470,1,1186,1086");
+  EXPECT_EQ(as_vertex.vertices, (std::vector<int>{1470, 1, 1186, 1086}));
+}
+
+// Run only these with: task test FILTER='^ParseInstructionsTest'
+// Instruction has no operator==, so value and vertices are compared one by one.
+
+TEST(ParseInstructionsTest, ParsesEveryLineInOrder) {
+  const auto instructions = ParseInstructions(kExample);
+  ASSERT_EQ(instructions.size(), 7);
+
+  const std::vector<int> values{7, 6, 1, 5, 9, 3, 8};
+  const std::vector<std::vector<int>> vertices{
+      {8}, {9, 8}, {4, 6}, {7, 6, 2}, {2, 4}, {1}, {3}};
+  for (std::size_t i{0}; i < instructions.size(); ++i) {
+    SCOPED_TRACE(i);
+    EXPECT_EQ(instructions[i].value, values[i]);
+    EXPECT_EQ(instructions[i].vertices, vertices[i]);
+  }
+}
+
+TEST(ParseInstructionsTest, ReadsLastLineWithoutNewline) {
+  const auto instructions = ParseInstructions("7-8\n6-9,8\n8-3");
+  ASSERT_EQ(instructions.size(), 3);
+  EXPECT_EQ(instructions.back().value, 8);
+  EXPECT_EQ(instructions.back().vertices, std::vector<int>{3});
+}
+
+TEST(ParseInstructionsTest, EmptyInputGivesNoInstructions) {
+  EXPECT_TRUE(ParseInstructions("").empty());
+}
+
+// Run only these with: task test FILTER='^BuildAdjacencyListTest'
+// The order of a light's neighbours depends on the order of the lines, which
+// the puzzle does not fix, so the tests compare them sorted.
+std::vector<int> SortedNeighbors(const AdjacencyList& adjacency, int light) {
+  auto neighbors = adjacency.at(light);
+  std::ranges::sort(neighbors);
+  return neighbors;
+}
+
+TEST(BuildAdjacencyListTest, AddsWireInBothDirections) {
+  const std::vector<Instruction> instructions{{.value = 5, .vertices = {7}}};
+  const auto adjacency = BuildAdjacencyList(instructions);
+  EXPECT_EQ(adjacency.size(), 2);
+  EXPECT_EQ(SortedNeighbors(adjacency, 5), std::vector<int>{7});
+  EXPECT_EQ(SortedNeighbors(adjacency, 7), std::vector<int>{5});
+}
+
+// Light 2 has no line of its own, like 116 lights in the real input.
+TEST(BuildAdjacencyListTest, CollectsWiresOfLightWithoutOwnLine) {
+  const std::vector<Instruction> instructions{{.value = 1, .vertices = {2}},
+                                              {.value = 3, .vertices = {2}}};
+  const auto adjacency = BuildAdjacencyList(instructions);
+  EXPECT_EQ(SortedNeighbors(adjacency, 2), (std::vector<int>{1, 3}));
+}
+
+// 4--9--2
+// |  |  |
+// 1--6--5
+// |  |  |
+// 3--8--7
+TEST(BuildAdjacencyListTest, BuildsExampleGrid) {
+  const auto adjacency = BuildAdjacencyList(ParseInstructions(kExample));
+  ASSERT_EQ(adjacency.size(), 9);
+  EXPECT_EQ(SortedNeighbors(adjacency, 4), (std::vector<int>{1, 9}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 9), (std::vector<int>{2, 4, 6}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 2), (std::vector<int>{5, 9}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 1), (std::vector<int>{3, 4, 6}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 6), (std::vector<int>{1, 5, 8, 9}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 5), (std::vector<int>{2, 6, 7}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 3), (std::vector<int>{1, 8}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 8), (std::vector<int>{3, 6, 7}));
+  EXPECT_EQ(SortedNeighbors(adjacency, 7), (std::vector<int>{5, 8}));
+}
+
+TEST(BuildAdjacencyListTest, NoInstructionsGiveEmptyList) {
+  EXPECT_TRUE(BuildAdjacencyList({}).empty());
+}
+
+}  // namespace
+}  // namespace internal
+
+namespace {
 
 // Run only these with: task test FILTER='^Day06Test'
 
