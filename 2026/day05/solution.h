@@ -2,7 +2,6 @@
 #define DAY05_SOLUTION_H_
 
 #include <cstdint>
-#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>

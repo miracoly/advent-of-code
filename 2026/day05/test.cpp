@@ -217,8 +217,52 @@ TEST(Day05Test, Part1CountsEachNumberOnce) {
   EXPECT_EQ(Part1("[26] [bksp]\n"), 265768);
 }
 
-// Replace 0 with the answer once part 2 is unlocked.
-TEST(Day05Test, Part2SolvesExample) { EXPECT_EQ(Part2(kExample), 0); }
+// Part 2 presses until nothing new appears, but a button that would show more
+// than four digits does nothing. Most tests below use buttons from input.txt
+// and sit right at that limit; the reachable numbers are in the comments.
+
+TEST(Day05Test, Part2SolvesExample) { EXPECT_EQ(Part2(kExample), 35332647); }
+
+// 0 3 33 333 3333: 33333 has five digits, so pressing [3] on 3333 does nothing.
+TEST(Day05Test, Part2AppendsUpToFourDigits) {
+  EXPECT_EQ(Part2("[3]\n"), 3702);
+}
+
+// 0 1111 9999: 9999 still fits, it is the largest number the screen shows.
+TEST(Day05Test, Part2AllowsExactlyFourDigits) {
+  EXPECT_EQ(Part2("[1111] [*9]\n"), 11110);
+}
+
+// 0 1999 9995 with [*5]; 2000 * 5 = 10000 has five digits and does nothing.
+TEST(Day05Test, Part2BlocksMultiplyBeyondFourDigits) {
+  EXPECT_EQ(Part2("[1999] [*5]\n"), 11994);
+  EXPECT_EQ(Part2("[2000] [*5]\n"), 2000);
+}
+
+// 0 4095 7777: 4095 is 7777 in octal, but 4096 is 10000, and 7777 is 17141.
+TEST(Day05Test, Part2BlocksOctalBeyondFourDigits) {
+  EXPECT_EQ(Part2("[4095] [oct]\n"), 11872);
+  EXPECT_EQ(Part2("[4096] [oct]\n"), 4096);
+}
+
+// 0 2 22 26 222 226 262 2226 2626: [bksp] leads back to numbers already seen,
+// so the search must stop once a round adds nothing new.
+TEST(Day05Test, Part2StopsWhenNothingNewAppears) {
+  EXPECT_EQ(Part2("[26] [bksp]\n"), 5612);
+}
+
+// 0 2 10 22 50 102 110 222 250 502 510 550 1022 1102 1110 1250 2222 2502 2510
+// 2550 2750 5022 5102 5110 5502 5510 5550 6250: needs more than three presses,
+// and both buttons hit the limit along the way.
+TEST(Day05Test, Part2CombinesAppendAndMultiply) {
+  EXPECT_EQ(Part2("[2] [*5]\n"), 57394);
+}
+
+// 49 numbers, 0 9 11 13 15 17 21 ... up to 6757: replacing keeps the number of
+// digits, octal adds digits until the next one would be the fifth.
+TEST(Day05Test, Part2CombinesReplaceAndOctal) {
+  EXPECT_EQ(Part2("[0->9] [oct]\n"), 78596);
+}
 
 }  // namespace
 }  // namespace aoc::day05

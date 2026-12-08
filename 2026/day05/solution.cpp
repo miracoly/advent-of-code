@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <format>
+#include <functional>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -101,6 +102,30 @@ std::int64_t Part1(std::string_view input) {
   return std::ranges::fold_left(seen, std::int64_t{0}, std::plus{});
 }
 
-std::int64_t Part2(std::string_view /*input*/) { return 0; }
+std::int64_t Part2(std::string_view input) {
+  const auto& buttons = internal::ParseButtons(input);
+
+  std::unordered_set<std::int64_t> seen{0};
+  std::unordered_set<std::int64_t> current{0};
+  while (true) {
+    std::unordered_set<std::int64_t> new_seen;
+    for (const auto n : current) {
+      for (const auto button : buttons) {
+        const auto next = internal::PressButton(n, button);
+        if (next < 10000) {
+          new_seen.insert(next);
+        }
+      }
+    }
+    const auto len_before = seen.size();
+    seen.insert_range(new_seen);
+    const auto len_after = seen.size();
+    if (len_before == len_after) break;
+
+    current = new_seen;
+  }
+
+  return std::ranges::fold_left(seen, std::int64_t{0}, std::plus{});
+}
 
 }  // namespace aoc::day05
