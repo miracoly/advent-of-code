@@ -160,6 +160,72 @@ TEST(BuildAdjacencyListTest, NoInstructionsGiveEmptyList) {
   EXPECT_TRUE(BuildAdjacencyList({}).empty());
 }
 
+// Run only these with: task test FILTER='^FindMiddleTest'
+
+// A size x size grid numbered row by row from 1:
+// 1--2--3
+// |  |  |
+// 4--5--6
+// |  |  |
+// 7--8--9
+AdjacencyList GridAdjacency(int size) {
+  AdjacencyList adjacency{};
+  for (int row{0}; row < size; ++row) {
+    for (int col{0}; col < size; ++col) {
+      const int light{(row * size) + col + 1};
+      auto& neighbors = adjacency[light];
+      if (row > 0) neighbors.push_back(light - size);
+      if (row < size - 1) neighbors.push_back(light + size);
+      if (col > 0) neighbors.push_back(light - 1);
+      if (col < size - 1) neighbors.push_back(light + 1);
+    }
+  }
+  return adjacency;
+}
+
+TEST(FindMiddleTest, FindsMiddleOfExample) {
+  EXPECT_EQ(FindMiddle(BuildAdjacencyList(ParseInstructions(kExample))), 6);
+}
+
+TEST(FindMiddleTest, FindsMiddleOfThreeByThreeGrid) {
+  EXPECT_EQ(FindMiddle(GridAdjacency(3)), 5);
+}
+
+//  1-- 2-- 3-- 4-- 5
+//  |   |   |   |   |
+//  6-- 7-- 8-- 9--10
+//  |   |   |   |   |
+// 11--12--13--14--15
+//  |   |   |   |   |
+// 16--17--18--19--20
+//  |   |   |   |   |
+// 21--22--23--24--25
+// Nine lights have four wires; the middle is two steps from the border.
+TEST(FindMiddleTest, FindsMiddleOfFiveByFiveGrid) {
+  EXPECT_EQ(FindMiddle(GridAdjacency(5)), 13);
+}
+
+// The real input is 41 x 41, so the middle is 20 steps from the border.
+TEST(FindMiddleTest, FindsMiddleOfGridAsLargeAsRealInput) {
+  EXPECT_EQ(FindMiddle(GridAdjacency(41)), 841);
+}
+
+//    1--1680----7
+//    |    |     |
+//   42--2026--999
+//    |    |     |
+//  300---12--1500
+// IDs are not 1..n, so the middle cannot be computed from the number of lights.
+TEST(FindMiddleTest, FindsMiddleWithSparseIds) {
+  const AdjacencyList adjacency{
+      {1, {1680, 42}},          {1680, {1, 7, 2026}},
+      {7, {1680, 999}},         {42, {1, 2026, 300}},
+      {2026, {1680, 42, 999, 12}}, {999, {7, 2026, 1500}},
+      {300, {42, 12}},          {12, {300, 2026, 1500}},
+      {1500, {999, 12}}};
+  EXPECT_EQ(FindMiddle(adjacency), 2026);
+}
+
 }  // namespace
 }  // namespace internal
 

@@ -28,6 +28,8 @@ std::vector<Instruction> ParseInstructions(std::string_view input);
 
 AdjacencyList BuildAdjacencyList(std::span<const Instruction> instructions);
 
+int FindMiddle(const AdjacencyList& adjacency_list);
+
 }  // namespace internal
 
 }  // namespace aoc::day06
