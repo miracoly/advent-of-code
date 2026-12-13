@@ -1,8 +1,8 @@
 #ifndef COMMON_GRID_H_
 #define COMMON_GRID_H_
 
+#include <cstddef>
 #include <stdexcept>
-#include <string_view>
 #include <vector>
 
 namespace aoc {
@@ -15,34 +15,44 @@ namespace aoc {
 template <typename T>
 class Grid {
  public:
-  // Every cell starts as `fill`.
-  Grid(int /*width*/, int /*height*/, T /*fill*/ = T{}) {
-    throw std::logic_error("Grid: not implemented");
+  explicit Grid(int width, int height, T fill = T{})
+      : width_(width),
+        height_(height),
+        grid_(std::vector<std::vector<T>>(
+            static_cast<std::size_t>(width),
+            std::vector<T>(static_cast<std::size_t>(height), fill))) {}
+
+  [[nodiscard]] int width() const noexcept { return width_; }
+  [[nodiscard]] int height() const noexcept { return height_; }
+
+  [[nodiscard]] bool InBounds(int x, int y) const {
+    return 0 <= x && x < width_ && 0 <= y && y < height_;
   }
 
-  [[nodiscard]] int width() const {
-    throw std::logic_error("Grid::width: not implemented");
-  }
-  [[nodiscard]] int height() const {
-    throw std::logic_error("Grid::height: not implemented");
-  }
-
-  [[nodiscard]] bool InBounds(int /*x*/, int /*y*/) const {
-    throw std::logic_error("Grid::InBounds: not implemented");
+  template <typename Self>
+  [[nodiscard]] auto& At(this Self& self, int x, int y) {
+    if (!self.InBounds(x, y)) {
+      throw std::out_of_range("Grid::At: Out of bounds");
+    }
+    return self[x, y];
   }
 
-  [[nodiscard]] T& At(int /*x*/, int /*y*/) {
-    throw std::logic_error("Grid::At: not implemented");
+  template <typename Self>
+  [[nodiscard]] auto& operator[](this Self& self, int x, int y) {
+    return self.grid_[static_cast<std::size_t>(x)][static_cast<std::size_t>(y)];
   }
-  [[nodiscard]] const T& At(int /*x*/, int /*y*/) const {
-    throw std::logic_error("Grid::At: not implemented");
-  }
+
+ private:
+  int width_;
+  int height_;
+  std::vector<std::vector<T>> grid_;
 };
 
 // One row per line, one cell per character. All lines have the same length.
-inline Grid<char> ToCharGrid(const std::vector<std::string_view>& /*lines*/) {
-  throw std::logic_error("ToCharGrid: not implemented");
-}
+// inline Grid<char> ToCharGrid(const std::vector<std::string_view>& /*lines*/)
+// {
+//   throw std::logic_error("ToCharGrid: not implemented");
+// }
 
 }  // namespace aoc
 
